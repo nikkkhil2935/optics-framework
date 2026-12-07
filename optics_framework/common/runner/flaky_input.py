@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
 from optics_framework.common.runner.flaky_runs import summarize_flaky_runs
 
