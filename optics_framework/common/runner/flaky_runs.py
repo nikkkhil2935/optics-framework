@@ -191,12 +191,17 @@ def _mixed(runs: Runs) -> Iterator[dict]:
                    'split': split, **_compare_runs(runs, passed, failed, split)}
 
 
+def summarize_flaky_runs(rows: Iterable[TraceRow]) -> dict:
+    """Shared report contract for local runs and caller-supplied trace analysis."""
+    runs = Runs.from_trace(rows)
+    return {'schema_version': 1, 'repeat': runs.repeat, 'flaky': list(_mixed(runs))}
+
+
 def write_flaky_runs(trace: Path, target: Path) -> list[dict]:
     with trace.open(encoding='utf-8') as stream:
-        runs = Runs.from_trace(json.loads(line) for line in stream)
-    flaky = list(_mixed(runs))
-    target.write_text(json.dumps({'schema_version': 1, 'repeat': runs.repeat, 'flaky': flaky}, indent=2) + '\n', encoding='utf-8')
-    return flaky
+        summary = summarize_flaky_runs(json.loads(line) for line in stream)
+    target.write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+    return summary['flaky']
 
 
 def _write_line(line: str, stream: Any = None) -> None:

@@ -1517,6 +1517,15 @@ def build_server(toolset: str | None = None) -> "FastMCP":
         raw = _decode_screenshot(await _observe(session_id, "capture_screenshot"))
         return Image(data=raw, format="png")
 
+    async def analyze_repeat_trace(
+        trace_jsonl: Annotated[str, Field(max_length=1_000_000, description="Content of one runs.jsonl invocation.")],
+    ) -> dict:
+        """Analyze existing repeat traces without opening a file or running a device."""
+        try:
+            return await expose_api.analyze_flake_trace(trace_jsonl)
+        except HTTPException as exc:
+            raise ToolError(str(exc.detail)) from exc
+
     acting = _annotations()
     reading = _annotations(read_only=True, idempotent=True)
     core = [
@@ -1544,6 +1553,7 @@ def build_server(toolset: str | None = None) -> "FastMCP":
     if toolset == "full":
         reflected = _add_keyword_tools(mcp)
         mcp.add_tool(Tool.from_function(screenshot, annotations=reading))
+        mcp.add_tool(Tool.from_function(analyze_repeat_trace, annotations=reading))
     _add_core_tools(mcp, [entry for entry in core if entry[0].__name__ not in reflected])
     _add_resources(mcp)
     return mcp
