@@ -27,7 +27,7 @@ from optics_framework.common.session_logs import LogRecord, SessionLog, log_reco
 from optics_framework.common.logging_config import internal_logger, redact_secret_values
 from optics_framework.common.eventSDK import EventSDK
 from optics_framework.common.error import Code, OpticsError, plain
-from optics_framework.engines.drivers.repeat_web import WEBDRIVER_REPEAT_SOURCE
+from optics_framework.engines.drivers.repeat_web import PerformanceObservation, webdriver_repeat_source
 
 # The pause at the end of a drag lets the target take the hover before the drop.
 _DROP_PAUSE_S = 0.3
@@ -88,6 +88,7 @@ class SeleniumDriver(DriverInterface):
 
     def __init__(self, config: Optional[Dict[str, Any]] = None, event_sdk: Optional[EventSDK] = None):
         self.driver: Optional[webdriver.Remote] = None
+        self._repeat_network: PerformanceObservation | None = None
         if event_sdk is None:
             internal_logger.error("No EventSDK instance provided to Selenium driver.")
             raise ValueError("Selenium driver requires an EventSDK instance.")
@@ -130,6 +131,12 @@ class SeleniumDriver(DriverInterface):
         all_caps = {key: value for key, value in self.capabilities.items() if key not in self._OPTICS_CAPABILITIES}
         browser_name_val = self._get_browser_name(all_caps, browser_name)
         options = self._get_browser_options(browser_name_val)
+        if self._repeat_network is not None:
+            self._repeat_network.reset()
+            if browser_name_val == "chrome":
+                prefs = all_caps.get("goog:loggingPrefs", {})
+                if isinstance(prefs, dict):
+                    all_caps["goog:loggingPrefs"] = {"performance": "ALL", **prefs}
         internal_logger.debug(f"Final capabilities being applied: {redact_secret_values(all_caps)}")
 
         self._set_options_capabilities(options, all_caps)
@@ -218,10 +225,16 @@ class SeleniumDriver(DriverInterface):
         if self.driver is not None:
             self.driver.get_window_size()
 
+    def enable_repeat_observation(self) -> None:
+        if self._repeat_network is None:
+            self._repeat_network = PerformanceObservation()
+
     def observe_repeat_step(self) -> StepObservation | None:
         if self.driver is None:
             return None
-        return StepObservation("selenium_html", self.driver.execute_script(WEBDRIVER_REPEAT_SOURCE))
+        source = webdriver_repeat_source(self.driver)
+        pending = self._repeat_network.read(self.driver) if self._repeat_network is not None and self._browser_name() == "chrome" else None
+        return StepObservation("selenium_html", source, pending)
 
     def terminate(self, event_name: str | None = None) -> None:
         """End the current Selenium session."""
@@ -239,6 +252,8 @@ class SeleniumDriver(DriverInterface):
                 internal_logger.error(f"Failed to end Selenium session: {e}")
             finally:
                 self.driver = None
+                if self._repeat_network is not None:
+                    self._repeat_network.reset()
                 self._clipboard_origins = set()
                 self._clipboard_used = False
                 self._clipboard_site = None

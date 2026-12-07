@@ -262,4 +262,5 @@ def test_repeat_records_live_selenium_control_changes(tmp_path, server_url):
         assert step["before"]["source_kind"] == step["after"]["source_kind"] == "selenium_html"
         assert step["before"]["fingerprint"] and step["after"]["fingerprint"]
         assert step["before"]["fingerprint"] != step["after"]["fingerprint"]
-        assert step["after"]["pending_requests"] is None
+        pending = step["after"]["pending_requests"]
+        assert pending is None or all(count >= 0 for count in pending.values())
