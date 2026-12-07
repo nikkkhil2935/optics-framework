@@ -341,6 +341,8 @@ optics completion   Install shell completion
 
 See the [CLI reference](https://optics-framework.org/docs/reference/cli?ref=readme) for every option.
 
+For repeated runs, BLE can observe its configured OCR screen reader. If a driver has no structured observation, an already assembled camera or USB screen source can supply a coarse invocation-keyed color fingerprint. This does not save a screenshot, select a USB device, recalibrate a camera or wake a dark screen. Fingerprint changes are diagnostic evidence, not a visual similarity assertion; camera noise may still change them.
+
 ## Contribute
 
 Bug reports and code are welcome. Larger tasks have the [`help wanted`](https://github.com/mozarkai/optics-framework/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) label. To report a bug or ask for a keyword, [open an issue](https://github.com/mozarkai/optics-framework/issues/new/choose).

@@ -167,6 +167,38 @@ def _screen_digest(observation: StepObservation, key: bytes) -> str | None:
     return _digest(normalized, key)
 
 
+def _frame_fingerprint(frame: Any, key: bytes) -> str | None:
+    """A coarse, invocation-keyed color fingerprint; no screenshot bytes are persisted."""
+    import cv2
+    import numpy as np
+
+    if not isinstance(frame, np.ndarray) or frame.dtype != np.uint8 or not frame.size:
+        return None
+    if frame.ndim != 2 and (frame.ndim != 3 or frame.shape[2] != 3):
+        return None
+    if frame.ndim == 2:
+        frame = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
+    small = cv2.resize(frame, (16, 16), interpolation=cv2.INTER_AREA)
+    content = str(frame.shape).encode() + b":" + (small // 16).tobytes()
+    return hmac.new(key, content, hashlib.sha256).hexdigest()
+
+
+def _frame_observation(session: Session, driver: Any, key: bytes) -> dict | None:
+    for index, source in enumerate(session.optics.built_element_sources()):
+        if getattr(source, "driver", None) is not driver:
+            continue
+        try:
+            frame = source.observe_repeat_frame()
+            digest = _frame_fingerprint(frame, key)
+        except Exception as failure:
+            internal_logger.debug('Repeat frame unavailable (%s)', type(failure).__name__)
+            continue
+        if digest is not None:
+            return {"source_kind": f"{type(source).__name__}_{index}_pixels",
+                    "fingerprint": digest, "pending_requests": None}
+    return None
+
+
 @dataclass
 class RunningStep:
     path: tuple[tuple[str, int, str, int], ...]
@@ -301,9 +333,9 @@ class RepeatRecorder:
             observed = session.on_device(driver.observe_repeat_step)
         except Exception as failure:
             internal_logger.debug('Repeat observation unavailable (%s)', type(failure).__name__)
-            return None
+            observed = None
         if observed is None:
-            return None
+            return session.on_device(_frame_observation, session, driver, self.target.key)
         try:
             digest = _screen_digest(observed, self.target.key)
         except (etree.LxmlError, ValueError, RecursionError):

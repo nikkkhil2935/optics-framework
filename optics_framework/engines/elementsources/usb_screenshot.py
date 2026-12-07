@@ -58,6 +58,10 @@ class UsbScreenshot(EncodedScreenshotSource):
             self.serial = only_device(self.platform)
         return self.platform.capture(self.serial)
 
+    def observe_repeat_frame(self):
+        # Do not select a device just for diagnostics.
+        return self.capture() if self.serial is not None else None
+
     def locate(self, element, index=None) -> tuple:
         raise NotImplementedError(CAPTURE_ONLY)
 

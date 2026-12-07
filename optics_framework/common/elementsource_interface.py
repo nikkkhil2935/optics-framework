@@ -49,6 +49,10 @@ class ElementSourceInterface(ABC):
         """
         pass
 
+    def observe_repeat_frame(self) -> numpy.ndarray | None:
+        """Optional read-only frame for repeat diagnostics; never start or calibrate a device."""
+        return None
+
     def capture_screenshot_bytes(self) -> bytes:
         """
         Return the current screen as encoded PNG bytes.

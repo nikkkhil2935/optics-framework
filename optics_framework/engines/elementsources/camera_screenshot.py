@@ -283,6 +283,25 @@ class CameraScreenshot(ElementSourceInterface):
             frame = cv2.rotate(frame, ROTATIONS[self.rotation])
         return frame
 
+    def observe_repeat_frame(self) -> np.ndarray | None:
+        """Read one frame without searching for a phone, refocusing, or waking its screen."""
+        if (self.find_screen and self._deskew is None) or (self._lens is not None and not self._focused):
+            return None
+        if self._deskew is not None and self._guard is None:
+            return None
+        frame = self._capture_frame()
+        if frame is None or frame.size == 0:
+            return None
+        if self._deskew is not None:
+            if self._guard.moved(frame):
+                return None
+            frame = self._warp(frame)
+            if screen_finder.screen_dark(frame):
+                return None
+        elif self._resize and frame.shape[:2] != (self.out_height, self.out_width):
+            frame = cv2.resize(frame, (self.out_width, self.out_height), interpolation=cv2.INTER_AREA)
+        return cv2.rotate(frame, ROTATIONS[self.rotation]) if self.rotation else frame
+
     def _screen(self, frame: np.ndarray) -> np.ndarray:
         """The deskewed screen; E0305 when the phone left its place or the screen stays dark."""
         if self._guard is None:

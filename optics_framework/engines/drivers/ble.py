@@ -5,11 +5,12 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Dict, Literal, Optional
+from xml.etree.ElementTree import Element, SubElement, tostring  # nosec B405 - constructs XML only
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt, ValidationError, model_validator
 
 from optics_framework.common import utils
-from optics_framework.common.driver_interface import DriverInterface
+from optics_framework.common.driver_interface import DriverInterface, StepObservation
 from optics_framework.common.error import Code, OpticsError
 from optics_framework.common.eventSDK import EventSDK
 from optics_framework.common.logging_config import internal_logger
@@ -526,6 +527,19 @@ class BLEDriver(DriverInterface):
 
     def attach_screen(self, read: Optional[Callable[[], list[dict]]]) -> None:
         self._read_screen = read
+
+    def observe_repeat_step(self) -> StepObservation | None:
+        """Read configured OCR once; the repeat recorder hashes the resulting text tree."""
+        if self._read_screen is None:
+            return None
+        rows = self._read()
+        if rows is None:
+            return None
+        texts = sorted(" ".join(row["text"].split()) for row in rows if isinstance(row.get("text"), str) and row["text"].strip())
+        root = Element("ocr")
+        for text in texts:
+            SubElement(root, "row").text = text
+        return StepObservation("ble_ocr", tostring(root, encoding="unicode"))
 
     def popup_screen(self, source: Optional[str]) -> PopupScreen:
         if self._read_screen is None:
