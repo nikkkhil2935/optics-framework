@@ -5,7 +5,6 @@ from unittest.mock import Mock
 import pytest
 
 from optics_framework.common.driver_interface import StepObservation
-from optics_framework.engines.drivers.appium import Appium
 from optics_framework.engines.drivers.repeat_web import WEBDRIVER_REPEAT_SOURCE
 from tests.units.fake_appium import AppiumServer, appium_driver
 
