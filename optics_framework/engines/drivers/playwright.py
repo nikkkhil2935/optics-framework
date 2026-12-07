@@ -39,6 +39,7 @@ from optics_framework.common import utils
 from optics_framework.common.utils import SpecialKey
 from optics_framework.engines.drivers import playwright_profiles
 from optics_framework.engines.drivers.electron_app import ElectronApp
+from optics_framework.engines.drivers.repeat_web import REPEAT_SOURCE
 from optics_framework.engines.drivers.playwright_popup import READ_POPUP_DOM, PlaywrightPopupScreen
 
 
@@ -136,27 +137,7 @@ class Playwright(DriverInterface):
         const body = document.body;
         return [location.href, body.getElementsByTagName('*').length, body.textContent.length].join('|');
     }"""
-    _REPEAT_SOURCE = """() => {
-        if (!document.documentElement) return null;
-        const snapshot = document.documentElement.cloneNode(true);
-        const live = document.querySelectorAll('input, textarea, option');
-        snapshot.querySelectorAll('input, textarea, option').forEach((copy, index) => {
-            const control = live[index];
-            if (!control) return;
-            if (control.tagName === 'OPTION') {
-                copy.toggleAttribute('selected', control.selected);
-            } else if (control.tagName === 'TEXTAREA') {
-                copy.textContent = control.value;
-            } else if (control.type === 'checkbox' || control.type === 'radio') {
-                copy.toggleAttribute('checked', control.checked);
-            } else if (control.type === 'password' || control.type === 'file') {
-                copy.removeAttribute('value');
-            } else {
-                copy.setAttribute('value', control.value);
-            }
-        });
-        return snapshot.outerHTML;
-    }"""
+    _REPEAT_SOURCE = REPEAT_SOURCE
 
     _SPECIAL_KEYS = {
         SpecialKey.ENTER: "Enter",
