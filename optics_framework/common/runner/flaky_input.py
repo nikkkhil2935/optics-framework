@@ -31,7 +31,7 @@ class _Case(_Row):
     execution_id: Identifier
     case: Name
     case_key: Identifier
-    repeat_index: Positive
+    repeat_index: Positive | None
     reported: bool
     status: Status
     code: Identifier | None = None
@@ -91,6 +91,8 @@ def analyze_repeat_trace(trace_jsonl: str) -> dict:
                 case = _Case.model_validate(raw)
                 if not case.reported:
                     continue
+                if case.repeat_index is None:
+                    raise ValueError("reported test must have a repeat index")
                 if case.execution_id in case_ids:
                     raise ValueError("duplicate case")
                 case_ids.add(case.execution_id)
@@ -105,7 +107,7 @@ def analyze_repeat_trace(trace_jsonl: str) -> dict:
                     raise ValueError("duplicate step")
                 positions.add(position)
                 rows.append(step.model_dump())
-        except (ValueError, TypeError, RecursionError, ValidationError) as exc:
+        except (ValueError, TypeError, RecursionError):
             # Do not echo invalid rows: their labels may contain user data.
             raise ValueError(f"Invalid or unsupported trace record at line {n}.") from None
     return summarize_flaky_runs(rows)
