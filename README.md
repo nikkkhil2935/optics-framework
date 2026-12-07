@@ -341,6 +341,12 @@ optics completion   Install shell completion
 
 See the [CLI reference](https://optics-framework.org/docs/reference/cli?ref=readme) for every option.
 
+## Programmatic repeat analysis
+
+Python SDK and Robot Framework callers can run a local project using `Optics().repeat_project("project", repeat=3)` (or the Robot keyword `Repeat Project`). This uses the existing repeat runner, including its reports and exit verdict, and requires that the SDK object have no open session.
+
+To analyze an existing `runs.jsonl` invocation, use `Optics().analyze_repeat_trace(trace_jsonl)`, the HTTP endpoint `POST /v1/flake-analysis` with JSON `{"trace_jsonl": "..."}`, or the `analyze_repeat_trace` tool in the MCP full toolset. These use the same statistical analyzer as the local CLI and return its `flaky.json` schema. They accept trace **content**, never a path, and bound the input to one invocation, one million characters, 5,000 records and 100 attempts per case. They do not execute remote keywords or reset devices. Use only trace data that is safe to share with the service.
+
 ## Contribute
 
 Bug reports and code are welcome. Larger tasks have the [`help wanted`](https://github.com/mozarkai/optics-framework/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) label. To report a bug or ask for a keyword, [open an issue](https://github.com/mozarkai/optics-framework/issues/new/choose).

@@ -1680,6 +1680,28 @@ class Optics:
             raise ValueError(INVALID_SETUP)
         return self.flow_control.date_evaluate(param1, param2, param3, param4)
 
+    @keyword("Analyze Repeat Trace")
+    def analyze_repeat_trace(self, trace_jsonl: str) -> dict:
+        """Analyze existing runs.jsonl content without opening a device or reading a path."""
+        from optics_framework.common.runner.flaky_input import analyze_repeat_trace
+
+        return analyze_repeat_trace(trace_jsonl)
+
+    @keyword("Repeat Project")
+    def repeat_project(self, folder_path: str, repeat: int = 3, runner: str = "test_runner") -> bool:
+        """Run a local project through the same repeat engine as optics execute.
+
+        Call this before Setup or after Quit, not while this SDK object owns a device.
+        The project config determines the output directory.
+        """
+        from optics_framework.helper.execute import run_project
+
+        if self.session_id:
+            raise ValueError("Quit the current SDK session before repeating a project.")
+        if isinstance(repeat, bool) or not isinstance(repeat, int) or repeat < 2:
+            raise ValueError("repeat must be an integer of at least 2.")
+        return run_project(folder_path, runner=runner, repeat=repeat, use_printer=False)
+
     @keyword("Quit")
     def quit(self) -> None:
         """Clean up session resources and terminate the session."""

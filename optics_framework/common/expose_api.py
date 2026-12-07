@@ -1899,3 +1899,13 @@ def _step_session(session_id: str) -> Session:
 
 
 app.include_router(locator_routes.router(_step_session, _sharing))
+
+@app.post("/v1/flake-analysis")
+async def analyze_flake_trace(trace_jsonl: Annotated[str, Body(embed=True, max_length=1_000_000)]) -> dict:
+    """Analyze caller-supplied runs.jsonl content; never open a server-side path or run a device."""
+    from optics_framework.common.runner.flaky_input import analyze_repeat_trace
+
+    try:
+        return await asyncio.to_thread(analyze_repeat_trace, trace_jsonl)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
