@@ -52,6 +52,7 @@ from optics_framework.common.utils import (
 from optics_framework.common.eventSDK import EventSDK
 from optics_framework.engines.drivers.appium_UI_helper import UIHelper
 from optics_framework.engines.drivers import appium_fields, tv_page_source
+from optics_framework.engines.drivers.repeat_web import WEBDRIVER_REPEAT_SOURCE
 from optics_framework.engines.drivers.appium_popup import ANDROID_SYSTEM_PACKAGES, AppiumScreen
 from optics_framework.engines.drivers.appium_tv import TvWebApp
 from optics_framework.engines.drivers.appium_platforms import (
@@ -773,7 +774,8 @@ class Appium(DriverInterface):
         platform = self.native_ui_platform()
         if platform is None:
             platform = "html" if self.is_web_page() else self._active_platform()
-        return StepObservation(f"appium_{platform}", self.driver.page_source)
+        source = self.driver.execute_script(WEBDRIVER_REPEAT_SOURCE) if platform == "html" else self.driver.page_source
+        return StepObservation(f"appium_{platform}", source)
 
     def _is_session_alive(self) -> bool:
         if self.driver is None:
