@@ -331,3 +331,23 @@ def test_launch_app_opens_the_app_on_any_kind_of_launcher(plugged, launcher):
         assert phone.read()[1]["text"] == "Settings"
     assert any(command[0] == "swipe" for command in fake.commands) == (launcher == {})
     assert any(command[0] == "text" for command in fake.commands[before:]) == ("box_y" in launcher)
+
+
+def test_repeat_ocr_observation_is_order_independent_and_read_only(plugged):
+    fake = plugged()
+    driver = make_driver(fake)
+    assert driver.observe_repeat_step() is None
+    rows = [{"text": "Pay & confirm"}, {"text": "Cart", "bounds": [1, 2, 3, 4]}]
+    driver.attach_screen(lambda: rows)
+    before = list(fake.commands)
+    first = driver.observe_repeat_step()
+    assert first.source_kind == "ble_ocr"
+    assert "Pay &amp; confirm" in first.source
+    assert first.pending_requests is None
+    rows.reverse()
+    assert driver.observe_repeat_step() == first
+    rows[0]["text"] = "Paid"
+    assert driver.observe_repeat_step() != first
+    assert fake.commands == before
+    driver.attach_screen(lambda: None)
+    assert driver.observe_repeat_step() is None
