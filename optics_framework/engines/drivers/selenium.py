@@ -27,6 +27,7 @@ from optics_framework.common.session_logs import LogRecord, SessionLog, log_reco
 from optics_framework.common.logging_config import internal_logger, redact_secret_values
 from optics_framework.common.eventSDK import EventSDK
 from optics_framework.common.error import Code, OpticsError, plain
+from optics_framework.engines.drivers.repeat_web import WEBDRIVER_REPEAT_SOURCE
 
 # The pause at the end of a drag lets the target take the hover before the drop.
 _DROP_PAUSE_S = 0.3
@@ -220,7 +221,7 @@ class SeleniumDriver(DriverInterface):
     def observe_repeat_step(self) -> StepObservation | None:
         if self.driver is None:
             return None
-        return StepObservation("selenium_html", self.driver.page_source)
+        return StepObservation("selenium_html", self.driver.execute_script(WEBDRIVER_REPEAT_SOURCE))
 
     def terminate(self, event_name: str | None = None) -> None:
         """End the current Selenium session."""
