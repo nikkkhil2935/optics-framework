@@ -182,6 +182,11 @@ class OpticsBuilder:
             self.instantiate_element_source()
         return self._instances["element_source"]
 
+    def built_element_sources(self) -> tuple[ElementSourceInterface, ...]:
+        """Sources already assembled; diagnostics must not instantiate a camera or driver."""
+        built = self._instances.get("element_source")
+        return tuple(built.instances) if built is not None else ()
+
     def get_image_detection(self) -> Optional[InstanceFallback[ImageInterface]]:
         if "image_detection" not in self._instances:
             self.instantiate_image_detection()
