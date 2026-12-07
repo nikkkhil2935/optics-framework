@@ -247,3 +247,20 @@ def test_a_press_at_a_point_reaches_an_svg_icon(tmp_path, server_url):
         "Assert Presence,Saved,2",
     ])
     assert run_project(project, use_printer=False) is True
+
+
+def test_repeat_records_live_selenium_control_changes(tmp_path, server_url):
+    project = _project(tmp_path, server_url, [
+        "Enter Text,css=#email,ava@example.com",
+        "Enter Text,css=#email,other@example.com",
+    ])
+    assert run_project(project, repeat=2, use_printer=False) is True
+    rows = [json.loads(line) for line in (tmp_path / "execution_output" / "runs.jsonl").read_text().splitlines()]
+    steps = [row for row in rows if row["record"] == "step" and row["path"][-1]["keyword"] == "Enter Text"]
+    assert len(steps) == 4
+    for step in steps:
+        assert step["before"]["source_kind"] == step["after"]["source_kind"] == "selenium_html"
+        assert step["before"]["fingerprint"] and step["after"]["fingerprint"]
+        assert step["before"]["fingerprint"] != step["after"]["fingerprint"]
+        pending = step["after"]["pending_requests"]
+        assert pending is None or all(count >= 0 for count in pending.values())

@@ -52,6 +52,7 @@ from optics_framework.common.utils import (
 from optics_framework.common.eventSDK import EventSDK
 from optics_framework.engines.drivers.appium_UI_helper import UIHelper
 from optics_framework.engines.drivers import appium_fields, tv_page_source
+from optics_framework.engines.drivers.repeat_web import PerformanceObservation, webdriver_repeat_source
 from optics_framework.engines.drivers.appium_popup import ANDROID_SYSTEM_PACKAGES, AppiumScreen
 from optics_framework.engines.drivers.appium_tv import TvWebApp
 from optics_framework.engines.drivers.appium_platforms import (
@@ -408,6 +409,7 @@ class Appium(DriverInterface):
 
     def __init__(self, config: Optional[Dict[str, Any]] = None, event_sdk: Optional[EventSDK] = None) -> None:
         self.driver: Optional[WebDriver] = None
+        self._repeat_network: PerformanceObservation | None = None
         if event_sdk is None:
             internal_logger.debug("No EventSDK instance provided to Appium driver.")
             raise OpticsError(Code.E0101, message="Appium driver requires an EventSDK instance.")
@@ -630,6 +632,8 @@ class Appium(DriverInterface):
             str: The session ID of the running Appium session.
         """
         self._cleanup_existing_driver()
+        if self._repeat_network is not None:
+            self._repeat_network.reset()
         # A new session starts a new log: Launch App after Close And Terminate App reuses this driver.
         self._logs = SessionLog()
         self._app_logcat = {}
@@ -767,13 +771,22 @@ class Appium(DriverInterface):
         if self.driver is not None:
             self.driver.get_window_size()
 
+    def enable_repeat_observation(self) -> None:
+        if self._repeat_network is None:
+            self._repeat_network = PerformanceObservation()
+
     def observe_repeat_step(self) -> StepObservation | None:
         if self.driver is None:
             return None
         platform = self.native_ui_platform()
         if platform is None:
             platform = "html" if self.is_web_page() else self._active_platform()
-        return StepObservation(f"appium_{platform}", self.driver.page_source)
+        if platform != "html":
+            return StepObservation(f"appium_{platform}", self.driver.page_source)
+        source = webdriver_repeat_source(self.driver)
+        # Some Appium web servers proxy ChromeDriver's performance log; many do not.
+        pending = self._repeat_network.read(self.driver) if self._repeat_network is not None else None
+        return StepObservation("appium_html", source, pending)
 
     def _is_session_alive(self) -> bool:
         if self.driver is None:
